@@ -189,7 +189,7 @@ class TestTourPurchase:
         assert db.get_orders_count() == 0
 
     @pytest.mark.parametrize("payment_type", ["buy", "credit"])
-    @pytest.mark.parametrize("invalid_cvc", ["", "1", "12", "000", "abc"])
+    @pytest.mark.parametrize("invalid_cvc", ["1", "12", "000", "abc"])
     @allure.title("Валидация поля «CVC/CVV»: '{invalid_cvc}' ({payment_type})")
     def test_invalid_cvc(self, driver, db, payment_type, invalid_cvc):
         card = DataHelper.get_approved_card_data()
@@ -200,4 +200,18 @@ class TestTourPurchase:
         payment_page.submit()
 
         assert len(payment_page.get_validation_errors()) >= 1
+        assert db.get_orders_count() == 0
+
+    @pytest.mark.parametrize("payment_type", ["buy", "credit"])
+    @allure.title("Пустой CVC: ошибка только под CVC, поле «Владелец» без ошибки ({payment_type})")
+    def test_empty_cvc_holder_valid(self, driver, db, payment_type):
+        card = DataHelper.get_approved_card_data()
+        card.cvc = ""
+
+        payment_page = open_form(driver, payment_type)
+        payment_page.fill_form(card)
+        payment_page.submit()
+
+        assert payment_page.get_field_error("CVC/CVV") is not None, "Ожидалась ошибка под полем CVC/CVV"
+        assert payment_page.get_field_error("Владелец") is None, "Поле «Владелец» не должно подсвечиваться ошибкой"
         assert db.get_orders_count() == 0

@@ -48,3 +48,15 @@ class PaymentPage:
     def get_validation_errors(self) -> list[str]:
         elements = self.driver.find_elements(*self.INPUT_SUB_ERRORS)
         return [el.text for el in elements if el.is_displayed()]
+
+    @allure.step("Получить текст ошибки валидации для поля «{field_name}»")
+    def get_field_error(self, field_name: str) -> str | None:
+        locator = (
+            By.XPATH,
+            f"//span[text()='{field_name}']/ancestor::span[contains(@class, 'input')]//span[contains(@class, 'input__sub')]",
+        )
+        elements = self.driver.find_elements(*locator)
+        for el in elements:
+            if el.is_displayed():
+                return el.text
+        return None
